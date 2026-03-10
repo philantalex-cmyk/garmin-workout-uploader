@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin Workout Uploader — 5km &lt; 25min</title>
+  <style>
+    :root {
+      --blue:    #1565C0;
+      --blue-lt: #1E88E5;
+      --teal:    #00897B;
+      --green:   #2E7D32;
+      --red:     #C62828;
+      --orange:  #E65100;
+      --bg:      #F0F4F8;
+      --card:    #FFFFFF;
+      --text:    #1A237E;
+      --muted:   #546E7A;
+      --border:  #CFD8DC;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: #263238;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #0D47A1 0%, #1565C0 60%, #00897B 100%);
+      color: white;
+      padding: 32px 24px 28px;
+      text-align: center;
+    }
+    header .icon { font-size: 48px; margin-bottom: 8px; }
+    header h1   { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    header p    { font-size: 14px; opacity: .85; margin-top: 6px; }
+
+    /* ── Layout ── */
+    main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      padding: 28px 28px 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Form ── */
+    .field { margin-bottom: 16px; }
+    label  { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    input[type="email"],
+    input[type="password"],
+    input[type="date"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus { border-color: var(--blue-lt); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #EFF8FF;
+      border: 1.5px solid #BBDEFB;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 18px; height: 18px; cursor: pointer; }
+    .checkbox-row span  { font-size: 13px; color: #1565C0; }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    /* ── Button ── */
+    button[type="submit"] {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #1565C0, #0D47A1);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      margin-top: 4px;
+    }
+    button[type="submit"]:hover   { opacity: .9; }
+    button[type="submit"]:active  { transform: scale(.98); }
+    button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Progress ── */
+    #progress-section { display: none; }
+
+    .progress-bar-wrap {
+      background: #E3F2FD;
+      border-radius: 99px;
+      height: 10px;
+      margin: 14px 0;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #1565C0, #00897B);
+      border-radius: 99px;
+      width: 0%;
+      transition: width .4s ease;
+    }
+    #progress-label {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* ── Log ── */
+    #log {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #FAFAFA;
+      font-size: 13px;
+    }
+    .log-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid #ECEFF1;
+      line-height: 1.4;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-icon  { flex-shrink: 0; font-size: 15px; }
+    .log-date  { color: var(--muted); flex-shrink: 0; font-size: 12px; padding-top: 1px; }
+    .log-name  { color: #263238; }
+    .log-error { color: var(--red); font-size: 11px; margin-top: 2px; }
+
+    /* ── Status badge ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .badge-info    { background: #E3F2FD; color: #1565C0; }
+    .badge-success { background: #E8F5E9; color: #2E7D32; }
+    .badge-error   { background: #FFEBEE; color: #C62828; }
+
+    /* ── Summary ── */
+    #summary { display: none; }
+    .summary-box {
+      text-align: center;
+      padding: 16px 0;
+    }
+    .summary-box .big-icon { font-size: 56px; }
+    .summary-box h3 { font-size: 22px; font-weight: 700; color: var(--green); margin: 8px 0 4px; }
+    .summary-box p  { color: var(--muted); font-size: 14px; }
+    .summary-stats  {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin: 20px 0;
+    }
+    .stat { text-align: center; }
+    .stat .num { font-size: 32px; font-weight: 800; color: var(--blue); }
+    .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .stat.err .num { color: var(--red); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 24px;
+    }
+    footer a { color: var(--blue-lt); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🏃</div>
+  <h1>Garmin Workout Uploader</h1>
+  <p>Programme <strong>5 km en moins de 25 minutes</strong> · La Clinique Du Coureur</p>
+</header>
+
+<main>
+
+  <!-- ── Formulaire ───────────────────────────── -->
+  <div class="card" id="form-card">
+    <h2>⚙️ Configuration</h2>
+    <form id="upload-form">
+
+      <div class="field">
+        <label>Courriel Garmin</label>
+        <input type="email" name="email" placeholder="ton.email@exemple.com" required />
+      </div>
+
+      <div class="field">
+        <label>Mot de passe Garmin</label>
+        <input type="password" name="password" placeholder="••••••••" required />
+        <p class="hint">🔒 Ton mot de passe est envoyé uniquement à Garmin. Il n'est jamais stocké.</p>
+      </div>
+
+      <div class="field">
+        <label>Date du premier mardi d'entraînement (Semaine 3)</label>
+        <input type="date" name="start_date" required />
+        <p class="hint">C'est le mardi à partir duquel ton programme commence. Les 62 séances seront planifiées automatiquement jusqu'au 31 mai.</p>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-row">
+          <input type="checkbox" name="include_first" />
+          <span>Inclure la première séance (Sem. 3, Mardi) — décocher si déjà uploadée</span>
+        </label>
+      </div>
+
+      <button type="submit" id="submit-btn">🚀 Uploader les entraînements</button>
+    </form>
+  </div>
+
+  <!-- ── Progression ──────────────────────────── -->
+  <div class="card" id="progress-section">
+    <h2>📤 Upload en cours</h2>
+    <div id="status-badge" class="badge badge-info">⏳ Connexion...</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <p id="progress-label">0 / 0</p>
+    <div id="log"></div>
+  </div>
+
+  <!-- ── Résumé final ─────────────────────────── -->
+  <div class="card" id="summary">
+    <div class="summary-box">
+      <div class="big-icon">🎽</div>
+      <h3>Programme uploadé !</h3>
+      <p>Synchronise ta montre Garmin pour voir apparaître toutes tes séances.</p>
+    </div>
+    <div class="summary-stats">
+      <div class="stat">
+        <div class="num" id="stat-ok">—</div>
+        <div class="lbl">Uploadés ✅</div>
+      </div>
+      <div class="stat err">
+        <div class="num" id="stat-err">—</div>
+        <div class="lbl">Erreurs ❌</div>
+      </div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:#546E7A;">
+      🏁 Course 5KM : <strong id="race-date">—</strong> — Bonne chance !
+    </p>
+  </div>
+
+</main>
+
+<footer>
+  Basé sur le programme de <a href="https://www.lacliniqueducoureur.com" target="_blank">La Clinique Du Coureur</a> ·
+  API non officielle <a href="https://github.com/cyberjunky/python-garminconnect" target="_blank">python-garminconnect</a>
+</footer>
+
+<script>
+  // Pré-remplir la date d'aujourd'hui
+  const dateInput = document.querySelector('input[type="date"]');
+  dateInput.value = new Date().toISOString().slice(0, 10);
+
+  // Calcul de la date de course (Sem.12 Dimanche = start + 9 semaines + 5 jours)
+  function getRaceDate(startDateStr) {
+    const start = new Date(startDateStr);
+    start.setDate(start.getDate() + 9 * 7 + 6);
+    return start.toLocaleDateString('fr-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  const form    = document.getElementById('upload-form');
+  const progSec = document.getElementById('progress-section');
+  const summary = document.getElementById('summary');
+  const logDiv  = document.getElementById('log');
+  const bar     = document.getElementById('progress-bar');
+  const label   = document.getElementById('progress-label');
+  const badge   = document.getElementById('status-badge');
+  const btn     = document.getElementById('submit-btn');
+
+  let total = 0, current = 0;
+
+  function addLog(icon, date, name, extra = '') {
+    const item = document.createElement('div');
+    item.className = 'log-item';
+    item.innerHTML = `
+      <span class="log-icon">${icon}</span>
+      <span class="log-date">${date}</span>
+      <div>
+        <div class="log-name">${name}</div>
+        ${extra ? `<div class="log-error">${extra}</div>` : ''}
+      </div>`;
+    logDiv.appendChild(item);
+    logDiv.scrollTop = logDiv.scrollHeight;
+  }
+
+  function setBadge(cls, text) {
+    badge.className = `badge badge-${cls}`;
+    badge.textContent = text;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    btn.textContent = '⏳ Upload en cours...';
+    logDiv.innerHTML = '';
+    total = 0; current = 0;
+    bar.style.width = '0%';
+    label.textContent = '0 / 0';
+    progSec.style.display = 'block';
+    summary.style.display  = 'none';
+
+    const startDate = document.querySelector('input[name="start_date"]').value;
+    document.getElementById('race-date').textContent = getRaceDate(startDate);
+
+    const formData = new FormData(form);
+    const resp = await fetch('/upload', { method: 'POST', body: formData });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop();
+
+      for (const part of parts) {
+        if (!part.startsWith('data:')) continue;
+        const ev = JSON.parse(part.slice(5).trim());
+
+        if (ev.type === 'status') {
+          setBadge('info', '⏳ ' + ev.message);
+
+        } else if (ev.type === 'connected') {
+          setBadge('info', '✅ ' + ev.message);
+
+        } else if (ev.type === 'total') {
+          total = ev.total;
+
+        } else if (ev.type === 'uploading') {
+          current = ev.current;
+          const pct = Math.round((current / total) * 100);
+          bar.style.width = pct + '%';
+          label.textContent = `${current} / ${total}`;
+
+        } else if (ev.type === 'ok') {
+          addLog('✅', ev.date, ev.name);
+
+        } else if (ev.type === 'fail') {
+          addLog('❌', ev.date, ev.name, ev.error);
+
+        } else if (ev.type === 'error') {
+          setBadge('error', '❌ ' + ev.message);
+          btn.disabled = false;
+          btn.textContent = '🚀 Réessayer';
+
+        } else if (ev.type === 'done') {
+          bar.style.width = '100%';
+          label.textContent = `${total} / ${total}`;
+          setBadge('success', `✅ Terminé — ${ev.success} séances uploadées`);
+          document.getElementById('stat-ok').textContent  = ev.success;
+          document.getElementById('stat-err').textContent = ev.errors;
+          summary.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '🚀 Uploader les entraînements';
+          summary.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
